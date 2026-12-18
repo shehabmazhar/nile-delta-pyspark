@@ -160,7 +160,7 @@ with st.sidebar:
     for tbl in ps["uc_tables"]:
         st.code(tbl, language=None)
     st.divider()
-    st.caption("MSA University — Faculty of Computer Science\nShehab Mazhar & Team")
+    st.caption("MSA University — CS455 Big Data & Analytics\n- Shehab Mazhar (192031)\n- Jana Mohamed Khaled (248965)\n- Omar Khaled (193687)")
 
 # Hero Header
 st.markdown(
