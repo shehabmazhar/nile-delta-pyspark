@@ -1,0 +1,58 @@
+{
+  "target": "next month's estimated average daily Hargreaves-Samani ET0",
+  "units": "mm/day",
+  "frequency": "monthly",
+  "features": [
+    "longitude",
+    "latitude",
+    "tmmx",
+    "tmmn",
+    "pr",
+    "vpd",
+    "et0_mm",
+    "et0_lag1",
+    "et0_mean3",
+    "et0_lag11",
+    "sin_month",
+    "cos_month"
+  ],
+  "train_rows": 1241514,
+  "validation_rows": 266679,
+  "test_rows": 266679,
+  "validation_start": "2005-03-01",
+  "test_start": "2015-02-01",
+  "test_end": "2024-12-01",
+  "candidates": [
+    {
+      "leaves": 7,
+      "validation_MAE": 0.11926816053884325
+    },
+    {
+      "leaves": 15,
+      "validation_MAE": 0.11500582904908327
+    }
+  ],
+  "selected": {
+    "leaves": 15,
+    "validation_MAE": 0.11500582904908327
+  },
+  "evaluation": "Fixed pre-test model; rolling one-month forecasts using observations through month t.",
+  "assumption": "Monthly temperature means with mean daily extraterrestrial radiation; not observed daily ET0.",
+  "input_columns": [
+    "date",
+    "longitude",
+    "latitude",
+    "tmmx",
+    "tmmn",
+    "pr",
+    "vpd"
+  ],
+  "raw_earth_engine_scaling": true,
+  "versions": {
+    "python": "3.13.18",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.6.1",
+    "joblib": "1.6.0"
+  }
+}

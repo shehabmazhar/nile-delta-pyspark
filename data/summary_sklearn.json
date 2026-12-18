@@ -1,0 +1,76 @@
+{
+  "data_stats": {
+    "csv_files_found": 17,
+    "csv_files": [
+      "Egypt_1970_1971.csv",
+      "Egypt_1976_1977.csv",
+      "Egypt_1978_1979.csv",
+      "Egypt_1984_1985.csv",
+      "Egypt_1986_1987.csv",
+      "Egypt_1988_1989.csv",
+      "Egypt_1990_1991.csv",
+      "Egypt_1992_1993.csv",
+      "Egypt_1998_1999.csv",
+      "Egypt_2000_2001.csv",
+      "Egypt_2002_2003.csv",
+      "Egypt_2006_2007.csv",
+      "Egypt_2008_2009.csv",
+      "Egypt_2012_2013.csv",
+      "Egypt_2018_2019.csv",
+      "Egypt_2020_2021.csv",
+      "Egypt_2022_2023.csv"
+    ],
+    "source_rows_scanned": 20829360,
+    "selected_clean_rows": 914328,
+    "missing_rows_dropped": 0,
+    "invalid_temperature_rows_dropped": 0,
+    "duplicate_rows_dropped": 0,
+    "min_date": "1970-01",
+    "max_date": "2023-12"
+  },
+  "feature_rows_total": 726084,
+  "train_rows": 484056,
+  "validation_rows": 107568,
+  "test_rows": 134460,
+  "candidates": [
+    {
+      "leaves": 7,
+      "validation_MAE": 0.14052417966769631
+    },
+    {
+      "leaves": 15,
+      "validation_MAE": 0.13996181465693439
+    }
+  ],
+  "selected": {
+    "leaves": 15,
+    "validation_MAE": 0.13996181465693439
+  },
+  "test_metrics": [
+    {
+      "model": "Persistence",
+      "MAE": 0.7184071831983974,
+      "MSE": 0.7062954346109903,
+      "RMSE": 0.8404138472270613
+    },
+    {
+      "model": "Three-month mean",
+      "MAE": 1.3405541762697584,
+      "MSE": 2.323843790980114,
+      "RMSE": 1.524415885177045
+    },
+    {
+      "model": "Same month last year",
+      "MAE": 0.12657769298527094,
+      "MSE": 0.026103793920899235,
+      "RMSE": 0.16156668567776972
+    },
+    {
+      "model": "Gradient boosting",
+      "MAE": 0.11878148922152586,
+      "MSE": 0.022220494767920162,
+      "RMSE": 0.14906540432950954
+    }
+  ],
+  "elapsed_seconds": 31.73
+}

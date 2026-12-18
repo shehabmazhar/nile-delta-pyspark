@@ -1,0 +1,59 @@
+{
+  "engine": "PySpark DataFrames + Window + Spark MLlib GBTRegressor",
+  "source_rows_scanned": 20829360,
+  "feature_rows_total": 726084,
+  "min_feature_date": "1970-12-01",
+  "max_feature_date": "2023-11-01",
+  "train_rows": 484056,
+  "validation_rows": 107568,
+  "test_rows": 134460,
+  "candidates": [
+    {
+      "maxDepth": 3,
+      "maxIter": 50,
+      "validation_MAE": 0.1517114199292869
+    },
+    {
+      "maxDepth": 5,
+      "maxIter": 50,
+      "validation_MAE": 0.14325254298783477
+    }
+  ],
+  "selected": {
+    "maxDepth": 5,
+    "maxIter": 50,
+    "validation_MAE": 0.14325254298783477
+  },
+  "test_metrics": [
+    {
+      "model": "Persistence",
+      "MAE": 0.7184071831983971,
+      "MSE": 0.7062954346109902,
+      "RMSE": 0.8404138472270613
+    },
+    {
+      "model": "Three-month mean",
+      "MAE": 1.3405541762697586,
+      "MSE": 2.323843790980112,
+      "RMSE": 1.5244158851770446
+    },
+    {
+      "model": "Same month last year",
+      "MAE": 0.12657769298527097,
+      "MSE": 0.026103793920899218,
+      "RMSE": 0.16156668567776966
+    },
+    {
+      "model": "PySpark MLlib GBTRegressor",
+      "MAE": 0.1220649633826985,
+      "MSE": 0.023324628879940728,
+      "RMSE": 0.152724028495652
+    }
+  ],
+  "uc_tables": [
+    "workspace.default.et0_features",
+    "workspace.default.et0_metrics",
+    "workspace.default.et0_predictions"
+  ],
+  "elapsed_seconds": 120.12
+}
