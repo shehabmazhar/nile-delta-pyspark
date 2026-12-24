@@ -1,5 +1,5 @@
 # Databricks notebook source
-"""Standalone PySpark Data Preprocessing & Feature Engineering Script.
+"""Standalone PySpark Data Preprocessing, Partitioning & Parquet Export Script.
 
 Stage 1 of the ET0 Monthly Forecasting Pipeline:
   1. Extracts any Egypt_*.csv files from zip archives in the UC Volume raw/ directory.
@@ -8,12 +8,13 @@ Stage 1 of the ET0 Monthly Forecasting Pipeline:
   4. Performs quality checks (missing values, invalid temperatures tmmx < tmmn, duplicates)
      with before/after row counts.
   5. Applies Google Earth Engine scaling factors (tmmx*0.1, tmmn*0.1, vpd*0.01).
-  6. Broadcast-joins FAO-56 monthly extraterrestrial radiation (Ra) and computes
-     Hargreaves-Samani ET0 (mm/day).
+  6. Repartitions by spatial/temporal keys, broadcast-joins FAO-56 monthly extraterrestrial
+     radiation (Ra), and computes Hargreaves-Samani ET0 (mm/day).
   7. Builds exact calendar-aligned lag features (et0_lag1, et0_mean3, et0_lag11, target_et0)
      and cyclical month encodings (sin_month, cos_month) using Window.rangeBetween().
-  8. Persists the clean feature table to Unity Catalog: workspace.default.et0_features
-     and writes preprocessing statistics to /Volumes/workspace/default/et0_project/results_pyspark/preprocessing_summary.json.
+  8. Writes the preprocessed dataset as a year-partitioned Parquet dataset
+     (/Volumes/workspace/default/et0_project/parquet/et0_features/) AND as a Unity Catalog
+     partitioned Delta table (workspace.default.et0_features).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from pyspark.sql.types import DoubleType, StringType, StructField, StructType
 VOLUME_ROOT = Path("/Volumes/workspace/default/et0_project")
 RAW_DIR = VOLUME_ROOT / "raw"
 DATA_DIR = VOLUME_ROOT / "data"
+PARQUET_DIR = VOLUME_ROOT / "parquet" / "et0_features"
 OUTPUT_DIR = VOLUME_ROOT / "results_pyspark"
 
 # Nile Delta geographic bounding box: [min_lon, min_lat, max_lon, max_lat]
@@ -114,11 +116,12 @@ def mean_monthly_ra(year: int, month: int, lat_deg: float) -> float:
 def main() -> None:
     t0 = time.time()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    PARQUET_DIR.parent.mkdir(parents=True, exist_ok=True)
 
     extracted = extract_zips_if_needed(RAW_DIR, DATA_DIR)
     print(f"Newly extracted CSV files: {len(extracted)}")
 
-    spark = SparkSession.builder.appName("ET0_PySpark_Preprocessing").getOrCreate()
+    spark = SparkSession.builder.appName("ET0_PySpark_Preprocessing_Parquet").getOrCreate()
 
     raw_schema = StructType(
         [
@@ -174,10 +177,13 @@ def main() -> None:
     clean_rows = dedup_df.count()
     duplicates_dropped = before_dedup - clean_rows
 
+    # Repartition by coordinate keys before Window lag computation so each site's timeline
+    # stays co-located on a single partition without repeated shuffles.
     clean_df = (
         dedup_df.withColumn("tmmx", F.col("tmmx") * 0.1)
         .withColumn("tmmn", F.col("tmmn") * 0.1)
         .withColumn("vpd", F.col("vpd") * 0.01)
+        .repartition("longitude", "latitude")
     )
 
     # Step 4: Broadcast FAO-56 monthly extraterrestrial radiation (Ra) & compute ET0
@@ -219,18 +225,43 @@ def main() -> None:
         .dropna(subset=FEATURES + ["target_et0"])
     )
 
-    # Step 6: Save engineered features as Unity Catalog Delta table
-    feat_df.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(FEATURE_TABLE)
+    # Step 6: Repartition by year and write partitioned Parquet files + partitioned Delta table
+    partitioned_df = feat_df.repartition("year")
 
-    uc_features = spark.table(FEATURE_TABLE)
-    stats_row = uc_features.agg(
+    (
+        partitioned_df.write.mode("overwrite")
+        .partitionBy("year")
+        .option("compression", "snappy")
+        .parquet(str(PARQUET_DIR))
+    )
+
+    (
+        partitioned_df.write.mode("overwrite")
+        .partitionBy("year")
+        .option("overwriteSchema", "true")
+        .saveAsTable(FEATURE_TABLE)
+    )
+
+    # Verify partitioned Parquet readback & partition pruning
+    parquet_check = spark.read.parquet(str(PARQUET_DIR))
+    stats_row = parquet_check.agg(
         F.count("*").alias("feature_rows_total"),
         F.min("date_str").alias("min_date"),
         F.max("date_str").alias("max_date"),
+        F.countDistinct("year").alias("partition_count"),
     ).collect()[0]
 
+    partition_dirs = sorted(p.name for p in PARQUET_DIR.glob("year=*"))
+    parquet_bytes = sum(p.stat().st_size for p in PARQUET_DIR.rglob("*.parquet"))
+
     summary = {
-        "stage": "PySpark Preprocessing & Window Feature Engineering",
+        "stage": "PySpark Preprocessing, Partitioning & Parquet Export",
+        "parquet_path": str(PARQUET_DIR),
+        "parquet_compression": "snappy",
+        "partition_column": "year",
+        "partition_count": int(stats_row["partition_count"]),
+        "sample_partitions": partition_dirs[:5] + ["..."] + partition_dirs[-3:] if len(partition_dirs) > 8 else partition_dirs,
+        "parquet_total_bytes": parquet_bytes,
         "feature_table": FEATURE_TABLE,
         "source_rows_scanned": source_rows,
         "nile_delta_bbox_rows": bbox_rows,
